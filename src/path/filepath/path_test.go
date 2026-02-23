@@ -408,6 +408,52 @@ func TestSplit(t *testing.T) {
 	}
 }
 
+type TypeSplitTest struct {
+	path string
+	mode filepath.SplitMode
+	head string
+	tail string
+}
+
+var typesplittests = []TypeSplitTest{
+	// SplitDirFile (same as Split)
+	{"a/b", filepath.SplitDirFile, "a/", "b"},
+	{"a/b.c", filepath.SplitDirFile, "a/", "b.c"},
+	{"/", filepath.SplitDirFile, "/", ""},
+	{"", filepath.SplitDirFile, "", ""},
+
+	// SplitBaseExt
+	{"a/b.c", filepath.SplitBaseExt, "a/b", ".c"},
+	{"a/b", filepath.SplitBaseExt, "a/b", ""},
+	{".bashrc", filepath.SplitBaseExt, "", ".bashrc"},
+	{"a/.bashrc", filepath.SplitBaseExt, "a/", ".bashrc"},
+
+	// SplitVolumePath
+	// On Unix, volume is empty.
+	{"/usr/bin", filepath.SplitVolumePath, "", "/usr/bin"},
+}
+
+var wintypesplittests = []TypeSplitTest{
+	{`c:\foo\bar`, filepath.SplitVolumePath, `c:`, `\foo\bar`},
+	{`\\host\share\foo`, filepath.SplitVolumePath, `\\host\share`, `\foo`},
+}
+
+func TestTypeSplit(t *testing.T) {
+	tests := typesplittests
+	if runtime.GOOS == "windows" {
+		tests = append(tests, wintypesplittests...)
+	}
+	for _, test := range tests {
+		head, tail := filepath.TypeSplit(test.path, test.mode)
+		if head != test.head || tail != test.tail {
+			t.Errorf("TypeSplit(%q, %d) = %q, %q, want %q, %q", test.path, test.mode, head, tail, test.head, test.tail)
+		}
+		if head+tail != test.path {
+			t.Errorf("TypeSplit(%q, %d) result %q + %q != path", test.path, test.mode, head, tail)
+		}
+	}
+}
+
 type JoinTest struct {
 	elem []string
 	path string
