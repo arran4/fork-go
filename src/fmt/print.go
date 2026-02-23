@@ -7,6 +7,7 @@ package fmt
 import (
 	"internal/fmtsort"
 	"io"
+	"iter"
 	"os"
 	"reflect"
 	"strconv"
@@ -135,6 +136,8 @@ type pp struct {
 	wrapErrs bool
 	// wrappedErrs records the targets of the %w verb.
 	wrappedErrs []int
+	// yield is set for Format to yield formatted substrings.
+	yield func(string) bool
 }
 
 var ppFree = sync.Pool{
@@ -170,6 +173,7 @@ func (p *pp) free() {
 	}
 
 	p.wrappedErrs = p.wrappedErrs[:0]
+	p.yield = nil
 	ppFree.Put(p)
 }
 
@@ -232,6 +236,19 @@ func Sprintf(format string, a ...any) string {
 	s := string(p.buf)
 	p.free()
 	return s
+}
+
+// Format formats according to a format specifier and returns the resulting iterator.
+func Format(format string, a ...any) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		p := newPrinter()
+		p.yield = yield
+		p.doPrintf(format, a)
+		if len(p.buf) > 0 {
+			yield(string(p.buf))
+		}
+		p.free()
+	}
 }
 
 // Appendf formats according to a format specifier, appends the result to the byte
@@ -1004,6 +1021,18 @@ func (p *pp) missingArg(verb rune) {
 	p.buf.writeString(missingString)
 }
 
+func (p *pp) flush() bool {
+	if p.yield == nil {
+		return true
+	}
+	if len(p.buf) == 0 {
+		return true
+	}
+	s := string(p.buf)
+	p.buf = p.buf[:0]
+	return p.yield(s)
+}
+
 func (p *pp) doPrintf(format string, a []any) {
 	end := len(format)
 	argNum := 0         // we process one argument per non-trivial format
@@ -1018,6 +1047,9 @@ formatLoop:
 		}
 		if i > lasti {
 			p.buf.writeString(format[lasti:i])
+			if !p.flush() {
+				return
+			}
 		}
 		if i >= end {
 			// done processing format string
@@ -1062,6 +1094,9 @@ formatLoop:
 					p.printArg(a[argNum], rune(c))
 					argNum++
 					i++
+					if !p.flush() {
+						return
+					}
 					continue formatLoop
 				}
 				// Format is more complex than simple flags and a verb or is malformed.
@@ -1130,6 +1165,9 @@ formatLoop:
 
 		if i >= end {
 			p.buf.writeString(noVerbString)
+			if !p.flush() {
+				return
+			}
 			break
 		}
 
@@ -1158,6 +1196,9 @@ formatLoop:
 			p.printArg(a[argNum], verb)
 			argNum++
 		}
+		if !p.flush() {
+			return
+		}
 	}
 
 	// Check for extra arguments unless the call accessed the arguments
@@ -1179,6 +1220,7 @@ formatLoop:
 			}
 		}
 		p.buf.writeByte(')')
+		p.flush()
 	}
 }
 
