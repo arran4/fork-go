@@ -139,6 +139,43 @@ func Ext(path string) string {
 	return filepathlite.Ext(path)
 }
 
+// SplitMode specifies how TypeSplit splits a path.
+type SplitMode int
+
+const (
+	// SplitDirFile splits path immediately following the final Separator,
+	// separating it into a directory and file name component.
+	// It is equivalent to Split.
+	SplitDirFile SplitMode = iota
+
+	// SplitBaseExt splits path immediately following the final dot,
+	// separating it into a base name and extension component.
+	// It is equivalent to finding the extension with Ext and splitting there.
+	SplitBaseExt
+
+	// SplitVolumePath splits path immediately following the volume name,
+	// separating it into a volume name and the rest of the path.
+	// It is equivalent to finding the volume name with VolumeName and splitting there.
+	SplitVolumePath
+)
+
+// TypeSplit splits path into two components based on the specified mode.
+// The returned values have the property that path = head+tail.
+func TypeSplit(path string, mode SplitMode) (head, tail string) {
+	switch mode {
+	case SplitDirFile:
+		return Split(path)
+	case SplitBaseExt:
+		ext := Ext(path)
+		return path[:len(path)-len(ext)], ext
+	case SplitVolumePath:
+		vol := VolumeName(path)
+		return vol, path[len(vol):]
+	default:
+		return path, ""
+	}
+}
+
 // EvalSymlinks returns the path name after the evaluation of any symbolic
 // links.
 // If path is relative the result will be relative to the current directory,
