@@ -5,37 +5,62 @@
 package filepathlite
 
 import (
-	"internal/bytealg"
-	"internal/stringslite"
+	"internal/filepathlite/plan9"
 )
 
 const (
-	Separator     = '/'    // OS-specific path separator
-	ListSeparator = '\000' // OS-specific path list separator
+	Separator     = plan9.Separator
+	ListSeparator = plan9.ListSeparator
 )
 
 func IsPathSeparator(c uint8) bool {
-	return Separator == c
+	return plan9.IsPathSeparator(c)
 }
 
-func isLocal(path string) bool {
-	return unixIsLocal(path)
+func Clean(path string) string {
+	return plan9.Clean(path)
 }
 
-func localize(path string) (string, error) {
-	if path[0] == '#' || bytealg.IndexByteString(path, 0) >= 0 {
-		return "", errInvalidPath
-	}
-	return path, nil
+func IsLocal(path string) bool {
+	return plan9.IsLocal(path)
 }
 
-// IsAbs reports whether the path is absolute.
+func Localize(path string) (string, error) {
+	return plan9.Localize(path)
+}
+
+func ToSlash(path string) string {
+	return plan9.ToSlash(path)
+}
+
+func FromSlash(path string) string {
+	return plan9.FromSlash(path)
+}
+
+func Split(path string) (dir, file string) {
+	return plan9.Split(path)
+}
+
+func Ext(path string) string {
+	return plan9.Ext(path)
+}
+
+func Base(path string) string {
+	return plan9.Base(path)
+}
+
+func Dir(path string) string {
+	return plan9.Dir(path)
+}
+
+func VolumeName(path string) string {
+	return plan9.VolumeName(path)
+}
+
+func VolumeNameLen(path string) int {
+	return plan9.VolumeNameLen(path)
+}
+
 func IsAbs(path string) bool {
-	return stringslite.HasPrefix(path, "/") || stringslite.HasPrefix(path, "#")
-}
-
-// volumeNameLen returns length of the leading volume name on Windows.
-// It returns 0 elsewhere.
-func volumeNameLen(path string) int {
-	return 0
+	return plan9.IsAbs(path)
 }
