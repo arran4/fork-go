@@ -5,6 +5,7 @@
 package filepath
 
 import (
+	"iter"
 	"os"
 	"strings"
 	"syscall"
@@ -50,6 +51,30 @@ func splitList(path string) []string {
 	}
 
 	return list
+}
+
+func splitListSeq(path string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		if path == "" {
+			return
+		}
+
+		// Split path, respecting but preserving quotes.
+		start := 0
+		quo := false
+		for i := 0; i < len(path); i++ {
+			switch c := path[i]; {
+			case c == '"':
+				quo = !quo
+			case c == ListSeparator && !quo:
+				if !yield(strings.ReplaceAll(path[start:i], `"`, ``)) {
+					return
+				}
+				start = i + 1
+			}
+		}
+		yield(strings.ReplaceAll(path[start:], `"`, ``))
+	}
 }
 
 func abs(path string) (string, error) {
