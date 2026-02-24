@@ -5,6 +5,7 @@
 package filepath
 
 import (
+	"internal/filepathlite/plan9"
 	"strings"
 )
 
@@ -17,10 +18,7 @@ func HasPrefix(p, prefix string) bool {
 }
 
 func splitList(path string) []string {
-	if path == "" {
-		return []string{}
-	}
-	return strings.Split(path, string(ListSeparator))
+	return plan9.SplitList(path)
 }
 
 func abs(path string) (string, error) {
@@ -28,13 +26,7 @@ func abs(path string) (string, error) {
 }
 
 func join(elem []string) string {
-	// If there's a bug here, fix the logic in ./path_unix.go too.
-	for i, e := range elem {
-		if e != "" {
-			return Clean(strings.Join(elem[i:], string(Separator)))
-		}
-	}
-	return ""
+	return plan9.Join(elem)
 }
 
 func sameWord(a, b string) bool {
