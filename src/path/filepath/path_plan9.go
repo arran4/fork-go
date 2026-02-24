@@ -5,6 +5,7 @@
 package filepath
 
 import (
+	"iter"
 	"strings"
 )
 
@@ -21,6 +22,13 @@ func splitList(path string) []string {
 		return []string{}
 	}
 	return strings.Split(path, string(ListSeparator))
+}
+
+func splitListSeq(path string) iter.Seq[string] {
+	if path == "" {
+		return func(yield func(string) bool) {}
+	}
+	return strings.SplitSeq(path, string(ListSeparator))
 }
 
 func abs(path string) (string, error) {
